@@ -107,7 +107,11 @@ app.post('/api/login', loginLimiter, async (req, res) => {
     res.json({ token });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ error: 'Server error' });
+    console.error(err);
+  res.status(500).json({ 
+    error: 'Server error', 
+    details: err.message // This will tell you exactly what Postgres didn't like
+  });
   }
 });
 
@@ -134,7 +138,11 @@ app.post('/api/shorten', authenticateToken, async (req, res) => {
     res.status(201).json({ slug });
   } catch (err) {
     if (err.code === '23505') return res.status(409).json({ error: 'Slug already exists.' });
-    res.status(500).json({ error: 'Server error' });
+    console.error(err);
+  res.status(500).json({ 
+    error: 'Server error', 
+    details: err.message // This will tell you exactly what Postgres didn't like
+  });
   }
 });
 
@@ -144,7 +152,11 @@ app.get('/api/history', authenticateToken, async (req, res) => {
     const result = await pool.query('SELECT * FROM urls ORDER BY created_at DESC');
     res.json(result.rows);
   } catch (err) {
-    res.status(500).json({ error: 'Server error' });
+    console.error(err);
+  res.status(500).json({ 
+    error: 'Server error', 
+    details: err.message // This will tell you exactly what Postgres didn't like
+  });
   }
 });
 
