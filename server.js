@@ -153,10 +153,12 @@ app.get('/api/history', authenticateToken, async (req, res) => {
     res.json(result.rows);
   } catch (err) {
     console.error(err);
-  res.status(500).json({ 
-    error: 'Server error', 
-    details: err.message // This will tell you exactly what Postgres didn't like
-  });
+  console.error("DATABASE ERROR:", err); // Look for this in Render Logs
+    res.status(500).json({ 
+      error: 'Database query failed', 
+      message: err.message, 
+      code: err.code 
+    });
   }
 });
 
