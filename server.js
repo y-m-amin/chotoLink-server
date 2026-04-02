@@ -13,6 +13,8 @@ dotenv.config();
 const { Pool } = pg;
 const app = express();
 
+app.set('trust proxy', 1);
+
 // --- Configuration ---
 const PORT = process.env.PORT || 3001;
 const JWT_SECRET = process.env.JWT_SECRET;
