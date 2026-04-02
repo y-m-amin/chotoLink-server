@@ -173,20 +173,84 @@ app.delete('/api/links/:id', authenticateToken, async (req, res) => {
   }
 });
 
-// 6. Public Redirect
+// 6. Public Redirect with Animation
 app.get('/:slug', async (req, res) => {
   const slug = req.params.slug.toLowerCase();
   try {
-    const result = await pool.query('SELECT original_url, is_active FROM urls WHERE slug = $1', [slug]);
+    const result = await pool.query(
+      'SELECT original_url, is_active FROM urls WHERE slug = $1', 
+      [slug]
+    );
     const row = result.rows[0];
 
-    if (!row || !row.is_active) return res.status(404).send('Link not found.');
+    if (!row || !row.is_active) {
+      return res.status(404).send('<h1>404 - Link not found or inactive</h1>');
+    }
 
-    // Increment clicks (Async but don't wait for response to speed up redirect)
+    // Increment clicks in the background
     pool.query('UPDATE urls SET clicks = clicks + 1 WHERE slug = $1', [slug]);
 
-    res.redirect(302, row.original_url);
+    // Send the Animation Page
+    res.send(`
+      <!DOCTYPE html>
+      <html lang="en">
+      <head>
+          <meta charset="UTF-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          <title>Redirecting | E-Lab chotoLink</title>
+          <style>
+              body {
+                  margin: 0;
+                  padding: 0;
+                  display: flex;
+                  flex-direction: column;
+                  align-items: center;
+                  justify-content: center;
+                  height: 100vh;
+                  background-color: #f8fafc;
+                  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+                  color: #1e293b;
+              }
+              .loader {
+                  border: 4px solid #e2e8f0;
+                  border-top: 4px solid #2563eb;
+                  border-radius: 50%;
+                  width: 40px;
+                  height: 40px;
+                  animation: spin 1s linear infinite;
+                  margin-bottom: 20px;
+              }
+              .brand {
+                  font-size: 24px;
+                  font-weight: bold;
+                  color: #2563eb;
+                  margin-bottom: 8px;
+              }
+              .message {
+                  font-size: 14px;
+                  color: #64748b;
+              }
+              @keyframes spin {
+                  0% { transform: rotate(0deg); }
+                  100% { transform: rotate(360deg); }
+              }
+          </style>
+          <script>
+              // Redirect after 1.5 seconds
+              setTimeout(() => {
+                  window.location.href = "${row.original_url}";
+              }, 1500);
+          </script>
+      </head>
+      <body>
+          <div class="loader"></div>
+          <div class="brand">E-Lab chotoLink</div>
+          <div class="message">Taking you to your destination...</div>
+      </body>
+      </html>
+    `);
   } catch (err) {
+    console.error(err);
     res.status(500).send('Server error.');
   }
 });
